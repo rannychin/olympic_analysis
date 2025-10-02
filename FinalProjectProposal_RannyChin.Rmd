@@ -1,0 +1,1443 @@
+---
+title: "Final Project COMP 4441"
+author: "Ranny Chin"
+output:
+  pdf_document: default
+editor_options: 
+  markdown: 
+    wrap: sentence
+---
+
+```{r include=FALSE }
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(readr)
+library(stringi)
+library(stringr)
+library(knitr)
+library(lubridate)
+library(kableExtra)
+library(ggpubr)
+```
+
+## Summary
+
+This project investigates key factors influencing Olympic success by analyzing historical Olympic data from 1896 to 2022, alongside country temperature data from 1901 to 2022.
+The study focuses on the impact of age, gender, and climate on winning medals, employing statistical methods like the Mann-Whitney U Test and Chi-Squared Test.
+Findings indicate that younger athletes have a statistically significant advantage in winning gold medals (with caveats).
+Female athletes from countries like the United States and the Soviet Union historically win a higher proportion of gold medals compared to other leading nations.
+Countries with colder climates tend to perform better in the Winter Olympics, suggesting that environmental factors play a crucial role Olympic success.
+
+## Introduction
+
+### Motivation
+
+With the current 2024 Summer Olympics ongoing at the time of writing the project, the relevancy of this event is in the current zeitgeist.
+For thousand of years the Olympics have been a showcase of the pinnacle of human athletic performance where countries face against each other for glory.
+The hope for this project, is to attempt to identify the overarching factors to achieving Olympic medals.
+
+\newpage
+
+### Research Questions
+
+**Subject Matter Question 1:** Does age have a factor in success of winning a gold medal?
+
+**Statistical Question 1:** Does the distribution of age for gold medalists differ from the distribution of age for non-gold medalists?
+
+**Methodology Question 1:**
+
+-   Test: Mann-Whitney U Test Two-Side
+    -   Reason for selection: Age is not normally distributed. Age is a continuous variable. Gold-medalist and non-gold medalist are two independent groups.
+-   Null Hypothesis: The distribution of age for non-gold medalist and gold-medalist are the same.
+-   Alternative Hypothesis: The distribution of age for non-gold medalist and gold-medalist are different.
+-   Setup:
+    -   Determine if athlete age is not normally distributed.
+    -   Categorize athletes belonging to gold-medalist group or non-gold medalist group.
+    -   Visualize distributions of both groups according to age.
+    -   Perform Mann-Whitney test and analyze results.
+-   **Results:** The distributions are statistically different. However, the practical age difference may be deemed negligible.
+
+**Subject Matter Question 2:** Do females from the different leading Olympic countries win more gold medals compared to each other?
+
+**Statistical Question 2:** Do females from different leading Olympic countries have different distributions of gold medal wins compared to each other?
+
+**Methodology Question 2**
+
+-   Test: Chi-squared
+    -   Reason for selection: Gender and medal status are both categorical values. By selecting the top performing countries, there's a higher chance that the medal distributions may be similar, as there are many countries with very little medals historically.
+-   Null Hypothesis: Females not have different distributions of gold medal wins compared to each other.
+-   Alternative Hypothesis: Females have different distributions of gold medal wins compared to each other.
+-   Setup:
+    -   Determine subset of leading countries
+    -   Perform Chi-squared test
+    -   Quantify test results
+-   **Results:** Females have different distributions of gold medal wins compared to each other. The Soviet Union and the United States had particularly high proportions of wining gold. However, if the proportion is taken after 1992 (After the Soviet Union fell), then the United States has the highest proportion of winning gold compared to all other leading countries, and overall win rates went up for all leading countries for females.
+
+\newpage
+
+**Subject Matter Question 3:** Do countries with colder climates perform better in the Winter Olympics compared to countries with warmer climates?
+
+**Statistical Question 3:** Does the distribution of total medals for colder climate countries that participate in the Winter Olympics greater than warmer climate countries?
+
+**Methodology Question 3:**
+
+-   Test: Mann-Whitney U Test One-Side
+    -   Reason for selection: Temperature is a continuous variable and colder/warmer climate countries can be broken into two groups. Linear regression was deemed to be invalid due to non-linearity of temperature vs total medals won.
+-   Null Hypothesis: The distribution of total medal is greater for colder climate countries than warmer one.
+-   Alternative Hypothesis: The distribution of total medal is not greater for colder climate countries than warmer one.
+-   Setup:
+    -   Prove linear regression is inappropriate to use.
+    -   Determine which countries perform in the Winter Olympics.
+    -   Group countries into warm and cold groups.
+    -   Visualize group distributions.
+    -   Perform Mann-Whitney test and analyze results.
+-   **Results:** Colder climate countries distribution is much greater than the warmer climate distribution. Also, warmer climate countries have opted out at a much greater proportion than cold climate countries from the Winter Olympics.
+
+\newpage
+
+### Data
+
+The Olympic Historical data from 1896 through 2020 will be the sole data set for the proposed final project.
+The data for this project will be source from files found from the Kaggle page ([linked here](https://www.kaggle.com/datasets/muhammadehsan000/olympic-historical-dataset-1896-2020?select=Olympic_Games_Medal_Tally.csv). Data includes information as follows:
+
+-   154,902 unique athletes with biological info (height, weight, DOB)
+-   Data from all Winter/Summer Olympics (1896-2022)
+-   7,326 unique event results
+-   314,726 rows of athlete-event data, including both team and individual sports
+-   Performance rankings per event
+-   235 distinct countries
+
+Additionally, data for mean temperature for countries between 1901-2022 will be used for analysis.
+The data for this project will be source from a data file from the Kaggle page ([linked here](https://www.kaggle.com/datasets/palinatx/mean-temperature-for-countries-by-year-2014-2022). Data includes information as follows:
+
+-   170 distinct countries
+-   Annual mean calculated for each country between 1901-2022
+
+### Source
+
+Data for Olympic data was scraped from olympedia.org using Python's BeautifulSoup, covering Olympics from 1896 Athens to 2022 Beijing.
+Olympedia is maintained by the International Society of Olympic Historians (ISOH).
+The (ISOH) was first established in 1991, at that point data was collated by several Olympic Historian specialist.
+The Olympedia database website was established in 2020 and made public for anyone to use.
+The ISOH is a non-profit organization dedicated to promoting and studying the history of the Olympic Games.
+Members of the ISOH continually contribute to the accuracy and comprehensiveness of the data found on Olympedia, ensuring it remains a reliable resource for Olympic history and statistics.
+
+The scraping application was developed by several collaborators including:
+
+-   Richard Carlier: Feedback and data schema diagram
+-   Gwanhee Lee: Initial web scraping for olympedia.org
+-   David Mo: Software engineering mentorship
+
+Data for the mean temperatures was scrapped from the World Bank Climate Knowledge website ([linked here](https://climateknowledgeportal.worldbank.org/). This data repository is also know as the CCKP. The CCKP is a knowledge portal that provides free access to global data and information about climate change. The portal is managed by the World Bank group. The World Bank group work in collaboration with various partners to ensure that the data and resources are up-to-date and relevant for users. Data from the CCKP is well established, being used for research for multiple well renowned institutions and research professionals.
+
+The data was scraped and developed by:
+
+-   palinatx: Creation and collation of this data set
+
+\newpage
+
+### Data Structure
+
+Data set includes several tables.
+Primary tables that will be used for statistical observation are the Olympic Athlete Bio, Olympic Athlete Event, Olympic Games Medal Tally, and Olympic Country tables.
+From the temperature data set, the Combined Temperature table will be used.
+
+**Olympic Athlete Bio Table**
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+olympics_athlete_bio_data <- read_csv("Olympic_Athlete_Bio.csv", locale = locale(encoding = "UTF-8"))
+
+kable(head(olympics_athlete_bio_data), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+-   athelete_id: Unique identifier for athlete.
+
+-   name: Name of athlete.
+
+-   sex: Declared gender of athlete.
+
+-   born: Birth date of athlete.
+
+-   height: Height of athlete.
+
+-   weight: Weight in kilograms of athlete.
+
+-   country: Country of representation of athlete.
+
+-   country_noc: Shorthand code of country of representation.
+
+\newpage
+
+**Olympic Athlete Event Table**
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+olympics_athlete_event_data <- read_csv("Olympic_Athlete_Event_Results.csv", locale = locale(encoding = "UTF-8"))
+
+kable(head(olympics_athlete_event_data), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+-   edition: Edition of Olympic event.
+
+-   edition_id: Unique identifier for the edition of the Olympic event.
+
+-   country_noc: Shorthand country code of where the Olympic event took place.
+
+-   sport: Sport in which the event took place.
+
+-   event: Subset event for the Olympic sport.
+
+-   result_id: The unique identifier for that specific Olympic event.
+
+-   athlete: Athlete name of that took part of event.
+
+-   athelete_id: Unique identifier for athlete that took part of the event.
+
+-   pos: Position that the athlete took place in for the event.
+    Provided if relevant to the sport.
+
+-   medal: Medal that the athlete won for the event (if any).
+
+-   isTeamSport: Signifies if the event was a team sport or not.
+
+**Olympic Games Table**
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+olympics_games_data <- read_csv("Olympics_Games.csv")
+
+kable(head(olympics_games_data), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+-   edition: Edition of Olympic event.
+
+-   edition_id: Unique identifier for the edition of the Olympic event.
+
+-   year: Year that the edition took place.
+
+-   city: City where the Olympic edition took place.
+
+-   country_flag_url: url to a image of the country's flag in which the Olympic event took place.
+
+-   country_noc: Shorthand country code of where the Olympic event took place.
+
+-   start_date: The starting date of the Olympic event
+
+-   end_date: The end date of the Olympic event
+
+-   competition_date: The competition date range in which the Olympic event took place
+
+-   is_held: Notes that provide whether the event did not take place.
+    A blank value with a non-null competition date can be assumed to have taken place.
+
+\newpage
+
+**Olympic Country Table**
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+olympics_country_data <- read.csv("Olympics_Country.csv")
+
+kable(head(olympics_country_data), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position"))
+```
+
+-   country: Country name
+
+-   country_noc: Shorthand country code of country
+
+**Combined Temperature Table**
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+temperature_data <- read.csv("combined_temperature.csv")
+
+kable(head(temperature_data), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position"))
+```
+
+-   Country: Country name
+
+-   Year: Year of temperature measurement
+
+-   Annual Mean: Annual mean temperture for the country in degrees celsius
+
+-   5-yr smooth: 5 Year average mean temperture for the country in degrees celsius
+
+-   Code: Shorthand country code of country (Does not completely match Olympic data shorthand codes)
+
+\newpage
+
+### Data Quality
+
+There are problems with a missing data, or incorrect values for certain tables.
+For the Olympics Games table, several start and end dates do not match the date range provided by the competition_date field.
+For the Olympic Athlete Bio table, several athlete rows are missing weight and born date.
+Born date also has invalid dates which also need to be removed.
+For these respective tables, analysis that involves these fields need to pull from corrected data.
+
+For approaching the Olympics Games table missing start and end date values.
+The values for these fields will be parsed from the listed competition date field.
+Some rows are missing the competition date data, however, those Olympic games have either not yet occurred or have not occurred due to war.
+As to note on the importance of the correctness of these dates, they will be used to calculate the athletes age at the time of the Olympic event.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Extracts date from the string that is formatted in the Olympic Games "competition_dates" field
+extract_dates <- function(row) {
+  competition_date <- row$competition_date
+  
+  if (!is.na(competition_date)) {
+    # Match pattern within same month
+    date_range <- str_match(competition_date, "(\\d+)\\s*–\\s*(\\d+)\\s*([A-Za-z]+)")
+    
+    if (!is.na(date_range[1])) {
+      start_date <- paste(date_range[2], date_range[4])
+      end_date <- paste(date_range[3], date_range[4])
+    } else {
+      # match pattern where event is not same month
+      date_range <- str_extract_all(competition_date, "\\d+ [A-Za-z]+")[[1]]
+      start_date <- date_range[1]
+      end_date <- ifelse(length(date_range) == 2, date_range[2], start_date)
+    }
+    
+    return(c(start_date, end_date))
+  }
+  
+  return(c(row$start_date, row$end_date))
+}
+
+olympics_games_data_fixed <- olympics_games_data %>%
+  rowwise() %>%
+  mutate(start_date = extract_dates(pick(everything()))[1], 
+         end_date = extract_dates(pick(everything()))[2]) %>%
+  ungroup()
+
+kable(head(olympics_games_data_fixed %>% select(-country_flag_url)), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+For approaching the Olympic Athlete Bio table missing/invalid weight, height, or born date, will be removed from the data set.
+Since the dataset of Olympic athletes is sufficiently large, this should not skew the statistical analysis results too much.
+Here are the Olympic Athlete Bio data counts:
+
+-   155861 Rows before removal
+-   51824 Rows with missing height, weight, or born data
+-   104037 Rows remaining
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+rows_before <- nrow(olympics_athlete_bio_data)
+
+#Fix born fields with only year
+olympics_athlete_bio_data <- olympics_athlete_bio_data %>%
+  mutate(born = ifelse(grepl("^\\d{4}$", born),
+                       paste0("01 January ", born),
+                       born),
+         born = as.Date(born, format = "%d %B %Y"))
+
+# Remove biometric values is null
+olympics_athlete_bio_data_removed_null_born_weight_height <- olympics_athlete_bio_data %>%
+  filter(!is.na(height) & !is.na(weight) & !is.na(born))
+
+# Limit weight to 1-3 numeric format to make sure invalid formats are not retained
+olympics_athlete_bio_data_removed_null_born_weight_height <- olympics_athlete_bio_data_removed_null_born_weight_height %>%
+  filter(grepl("^\\d{1,3}$", weight)) %>%
+  mutate(weight = as.numeric(weight)) 
+
+kable(head(olympics_athlete_bio_data_removed_null_born_weight_height), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+
+# Summarize rows removed after removing biometric values
+summary_table <- data.frame(
+    rows_before = rows_before,
+    rows_after = nrow(olympics_athlete_bio_data_removed_null_born_weight_height),
+    rows_removed = rows_before - nrow(olympics_athlete_bio_data_removed_null_born_weight_height)
+)
+
+
+kable(summary_table)
+```
+
+#### Data Limitations
+
+The Athlete Bio table contains data on the athlete's weight, however, it is not clear that this weight is the same weight measured each Olympic event.
+This is especially concerning for Athlete's that perform in multiple events across multiple Olympic editions.
+Therefore, the Athlete weight will be ignored for statistical analysis.
+
+The Combined Temperature table data does not contain all country temperature data that is present in the Olympic games included countries.
+To proceed with analysis, the intersect of countries will be taken between these countries, and then will be evaluated to determine if the data set represents enough Olympic Countries to provide accurate statistical analysis.
+
+\newpage
+
+### Feature Engineering
+
+Birth year is given in the Olympic Athlete Bio table, but the age by event is not given in the Olympic Athlete Event Results table.
+To remedy this issue, the age column will be created for the Olympic Athlete Bio table.
+It will be calculated by taking the start date and year from the Olympic Games table that matches the edition id present in both tables, and finding the difference in date between the born date from the Olympic Athlete Bio table.
+Additionally, some born dates only include year and not month or date, so the age will be roughly estimated by taking the difference in years alone.
+
+The Olympic season will also be added to each event in order to distinguish which event occurred in which season.
+This will be determined by the edition seaon as listed on the Olympic Games table.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+# Merge events with athlete data
+merged_bio_events <- olympics_athlete_event_data %>%
+  left_join(olympics_athlete_bio_data_removed_null_born_weight_height %>% select(athlete_id, born), by = "athlete_id")
+
+# Merge previously merged data with Olympic Games table data
+merged_event_data <- merged_bio_events %>%
+  left_join(olympics_games_data %>% select(edition_id, year, start_date), by = "edition_id")
+
+# Create the full formatted date by taking year and start_date fields and combining them
+merged_event_data <- merged_event_data %>%
+  mutate(event_date = as.Date(paste0(start_date," ", year), format = "%d %B %Y"))
+
+# Calculate athlete age based on listed born date and event start date
+olympics_event_with_year_season_age <- merged_event_data %>%
+  mutate(age_at_event = as.numeric(interval(born, event_date) / years(1)))
+
+# Create field for season to differentiate between Summer and Winter
+olympics_games_data <- olympics_games_data %>%
+  mutate(season = ifelse(grepl("Summer", edition), "Summer", "Winter"))
+
+# Append this new field to events to determine season per event
+olympics_event_with_year_season_age <- olympics_event_with_year_season_age %>%
+  left_join(olympics_games_data %>% select(season, edition_id), by = "edition_id")
+
+kable(head(olympics_event_with_year_season_age), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+The Combined Temperature data table includes the averages for each year.
+To normalized this data a table will be created that calculated the average mean temperature across 1901-2022.
+This data set will also allow simplification of statistical analysis.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Calculate annual mean between 1901-2022 and assign it to a new field
+temperature_data_overall_mean <- temperature_data %>%
+  group_by(Country) %>%
+  summarize(mean_temperature_1901_2022 = mean(Annual.Mean, na.rm = TRUE))
+
+kable(head(temperature_data_overall_mean), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+\newpage
+
+### Data Munging
+
+The countries contained in the Olympic Country table and the Combined Country table do not have equal amount of countries.
+The intersect of the countries need to be determined, and if the intersect is less than what is contained in the Olympic Country table, then measures will be have to taken to potentially remove data and/or have missing data not available for analysis.
+Since the country codes in each table are no equal, the country names columns are used to determine id matching.
+The quantification of events and countries that will be unable to append temperature:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Get unique countries in Olympics country data
+olympics_country_data_unique <- olympics_country_data %>%
+  distinct(noc, .keep_all = TRUE)
+
+# Combine event data with country data, to append the country data to the events
+olympics_event_with_year_season_age_country <- olympics_event_with_year_season_age %>%
+  left_join(olympics_country_data_unique, by = c("country_noc" = "noc"))
+
+# Filter out events in the Winter season
+olympics_event_winter_with_year_season_age_country <- olympics_event_with_year_season_age_country %>%
+  filter(season == "Winter")
+  
+# Get the list of countries that participate in the winter Olympics
+olympics_winter_countries <- olympics_event_winter_with_year_season_age_country %>%
+  select(country) %>%
+  distinct()
+
+# Get the list of unique countries from the temperatures combined data
+temperature_countries <- temperature_data_overall_mean %>% select(Country) %>% distinct()
+olympic_countries <- olympics_event_with_year_season_age_country %>% select(country) %>% distinct()
+
+# Find the intersect of unique countries between the Olympic and Temperatures combined data
+common_countries_overall <- intersect(temperature_countries$Country, olympic_countries$country)
+
+# Find the intersect of unique countries between the Olympic and Temperatures combined data for Winter Olympic participants 
+common_winter_countries_overall <- intersect(temperature_countries$Country, olympics_winter_countries$country)
+
+olympic_summary <- olympics_event_with_year_season_age_country %>%
+  summarize(
+    total_olympic_events = n(),
+    total_events_in_common_countries = sum(country %in% common_countries_overall),
+    total_olympic_events_proportion = total_events_in_common_countries/total_olympic_events,
+    olympic_countries_count = nrow(olympic_countries),
+    common_countries_count = length(common_countries_overall)
+  )
+
+olympic_winter_summary <- olympics_event_winter_with_year_season_age_country %>%
+  summarize(
+    total_winter_olympic_events = n(),
+    total_winter_events_in_common_countries = sum(country %in% common_winter_countries_overall),
+    total_olympic_winter_events_proportion = total_winter_events_in_common_countries/total_winter_olympic_events,
+    olympics_winter_countries_count = nrow(olympics_winter_countries),
+    common_winter_countries_overall = length(common_winter_countries_overall)
+  )
+
+kable(olympic_summary, format = "latex", col.names = c("Total Events", "Total Events ", "Proportion of Events in Common Countries", "Olympic Countries Count", "Common Countries Count")) %>%
+  kable_styling(latex_options = c("scale_down","hold_position"))
+
+kable(olympic_winter_summary, format = "latex", col.names = c("Total Winter Olympic Events", "Total Winter Events in Common Countries", "Proportion of Winter Events in Common Countries", "Winter Countries Count", "Common Winter Countries Count")) %>%
+  kable_styling(latex_options = c("scale_down","hold_position"))
+```
+
+Analysis considerations:
+
+-   151 of the 231 included Countries in the Olympic data matches with the Combined Temperature data. The proportion of Olympic events that are covered is 0.7804339. Due to this discrepancy, statistical analysis may have to account for potential error.
+-   88 of the 131 included Countries in the Olympic data matches with the Combined Temperature data for winter events. The proportion of Olympic events that are covered is 0.7969635. Due to this discrepancy, statistical analysis may have to account for potential error for winter analysis.
+
+When applying analysis to the research methods, this modified data will only be used for analysis that requires mean temperature by country.
+
+\newpage
+
+### Data Exploration
+
+QQ plots to determine normality of age:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+ggqqplot(olympics_event_with_year_season_age$age_at_event) +
+  ggtitle("QQ Plot for Age at Event") +
+  theme_minimal()
+```
+
+Insights:
+
+-   From a visual analysis for the age QQ-plot, we can see the data deviates from the line for points at the tail end of the plot. This indicates that the data is not normally distributed.
+-   It appears that the data is normally distributed for the young adult age range and diverges at higher age values and prepubescent age range.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+ggplot(olympics_event_with_year_season_age, aes(x = age_at_event)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot for Age at Event",
+       x = "Age at Event",
+       y = "Density")
+```
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+age_stats <- olympics_event_with_year_season_age %>%
+  summarize(
+    min_age = min(age_at_event, na.rm = TRUE),
+    max_age = max(age_at_event, na.rm = TRUE),
+    mean_age = mean(age_at_event, na.rm = TRUE),
+    variance_age = var(age_at_event, na.rm = TRUE)
+  )
+
+kable(age_stats)
+```
+
+Insights:
+
+-   From the distribution graph we can see the trend that we saw in the QQ-plot, with the older ages showing long tail, and the lower age bracket being shown with a short distribution tail.
+-   The mean age of 25-26 is a good indicator of data quality, it is well known that the Olympic Athletes comprise mostly of young adults.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# We don't want to display NA medals. This would appear visually disproportional to the medal winnings
+olympics_athlete_event_data_no_null_medals <- olympics_athlete_event_data %>%
+  filter(!is.na(medal))
+
+ggplot(olympics_athlete_event_data_no_null_medals, aes(x = medal, fill = medal)) +
+  geom_bar() +
+  scale_fill_manual(values = c("Gold" = "gold", "Silver" = "grey", "Bronze" = "brown")) +
+  labs(title = "Counts of Medals",
+       x = "Medal Type",
+       y = "Count")
+
+medal_counts <- olympics_athlete_event_data %>%
+  mutate(medal = ifelse(is.na(medal), "No Medal", medal)) %>% 
+  group_by(medal) %>%
+  summarize(count = n())
+
+kable(medal_counts, caption = "Medal Counts Summary", col.names = c("Medal Type", "Count"))
+```
+
+Insights:
+
+-   The relatively equality of the counts of different medal types is a good indicator in the data quality of the data set - this reflects the award system that the Olympic games have long established.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+# The edition ids are not necessarily arranged in order, this fixes it
+edition_event_counts <- olympics_event_with_year_season_age %>%
+  group_by(year, season) %>%
+  summarize(event_count = n()) %>%
+  arrange(year)
+
+ggplot(edition_event_counts, aes(x = as.factor(year), y = event_count, fill = season)) +
+  geom_bar(stat = "identity", color = "black", position = "identity") +
+  scale_fill_manual(values = c("Summer" = "red", "Winter" = "blue")) +
+  labs(title = "Counts of Olympic Events by Year Between Winter/Summer",
+       x = "Year",
+       y = "Number of Events") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+olympic_event_summary <- olympics_event_with_year_season_age %>%
+  summarize(
+    total_summer_events = sum(season == "Summer"),
+    total_winter_events = sum(season == "Winter"),
+    total_all_events = n()
+  )
+
+kable(olympic_event_summary)
+```
+
+Insights:
+
+-   As you can see there's a low count of events during the 1904 Olympics. This can be attributed by due to the Olympic games being ran outside of the 4 year cycle, which caused it to not be recognized historically as a Olympic even. Only 65 medals were awarded during these Olympic games which this data set accounts for.
+-   The establishment of the Olympic Winter games began in the year 1924
+-   In 1986, the Summer and Winter Olympic were split apart from being ran on the same years. From that time going forward, they were 2 years apart.
+
+Analysis considerations:
+
+-   In both the Summer and Winter Olympic games, over time, the amount of Olympic events has increased. Meaning that statistical analysis may skew towards data from recent events.
+-   The total amount of Winter Olympic events is about 1/5th of the total amount of Summer Olympic events. This may cause analysis without considering seasonality to skew towards Summer event data.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Need to limit data with only the ones that are in both temperature and Olympic datasets
+temperature_data_overall_mean_common_countries <- temperature_data_overall_mean %>%
+  filter(Country %in% common_countries_overall)
+
+ggplot(temperature_data_overall_mean_common_countries, aes(x = mean_temperature_1901_2022)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot of Average Annual Temperature 1901-2022 \nAll Olympic Participating Countries",
+       x = "Average Annual Mean Temperature 1896-2022",
+       y = "Density")
+
+# Need to limit data that are in both temperature and Olympic datasets for winter participating countries
+temperature_data_overall_mean_common_winter_countries <- temperature_data_overall_mean %>%
+  filter(Country %in% common_winter_countries_overall)
+
+ggplot(temperature_data_overall_mean_common_winter_countries, aes(x = mean_temperature_1901_2022)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot of Average Annual Temperature 1901-2022 \nWinter Olympic Participating Countries",
+       x = "Average Annual Mean Temperature 1901-2022",
+       y = "Density")
+```
+
+Insights:
+
+-   The distribution of mean temperatures is multi-modal for both the overall countries participating in the Olympics games, and for those that participate in the Winter Olympics. This indicates that countries generally pool into two categories of country temperature groups.
+-   When comparing the distributions, the winter participating group has a lower proportion of countries from the warmer cluster.
+-   There's a small proportion of countries that participate that are from countries with much lower than normal mean temperatures.
+
+\newpage
+
+## Research Question 1
+
+**Statistical Question 1:** Does the distribution of age for gold medalists differ from the distribution of age for non-gold medalists?
+
+Established:
+
+-   QQ-plot indicated that age is not normally distributed. Since, age is continuous and the medalist groups can be separated into two, and the number of observations is high, the Mann-Whitney U Test two-side test will be used.
+
+### Modeling
+
+First, the medal field from the Olympic Events Table will be categorized into a new column named "is_gold".
+This will be determined by the medal field in which if the value is "Gold", the is_gold value will correspond to "Yes", and if this condition is not met, will correspond to "No".
+Preview of modified table:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+# Remove null ages, as we need this value for analysis
+olympics_event_with_year_season_age_dropped_nulls <- olympics_event_with_year_season_age %>%
+  filter(!is.na(age_at_event))
+
+# Assign values to is_gold based on the medal field. Yes if Gold in the medal field, no otherwise
+olympic_event_results_with_gold_bool <- olympics_event_with_year_season_age_dropped_nulls %>%
+  mutate(is_gold = ifelse(is.na(medal) | medal == "Gold", "Yes", "No"))
+
+# Split the gold medal events into a group
+gold_medalists <- olympic_event_results_with_gold_bool %>%
+  filter(is_gold == "Yes") %>%
+  pull(age_at_event)
+
+# Split non-gold medal events into another group
+non_gold_medalists <- olympic_event_results_with_gold_bool %>%
+  filter(is_gold == "No") %>%
+  pull(age_at_event)
+
+kable(head(olympic_event_results_with_gold_bool %>% select(result_id, age_at_event, is_gold)), format = "latex", booktabs = TRUE) %>%
+  kable_styling(latex_options = c("striped", "hold_position", "scale_down"))
+```
+
+Now that there are two groups, we can perform the Mann-Whitney U Test.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Perform two sided Mann-Whitney test
+wilcox_test_result <- wilcox.test(gold_medalists, non_gold_medalists, alternative = "two.sided")
+
+print(wilcox_test_result)
+```
+
+Results:
+
+-   The p-value is a very small number 2.2e-16 indicates a low false positive change of the null hypothesis being true, this is strong evidence for rejection of the null hypothesis. Meaning that there's certainty that the age distributions between the two groups are statistically significantly different.
+
+To further explore results, mean and median of these distributions will be calculated along with visualization of the distributions.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Density plot between the two groups for age
+ggplot(olympic_event_results_with_gold_bool, aes(x = age_at_event, fill = is_gold)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Density Plot of Age Distribution: Gold vs Non-Gold Medalists", x = "Age", y = "Density") +
+  theme_minimal() +
+  scale_fill_manual(values = c("Yes" = "gold", "No" = "black"))
+```
+
+From what we can see of the structure of both group distributions, both distributions are similarly shaped, with the non-gold medalist skewing slightly older.
+With the test results, this indicates that a younger age may contribute to likelihood of achieving a gold medal.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Calculate median stats
+median_gold <- median(gold_medalists, na.rm = TRUE)
+median_non_gold <- median(non_gold_medalists, na.rm = TRUE)
+difference_in_medians <- median_gold - median_non_gold
+
+# Calculate mean stats
+mean_gold <- mean(gold_medalists, na.rm = TRUE)
+mean_non_gold <- mean(non_gold_medalists, na.rm = TRUE)
+difference_in_means <- mean_gold - mean_non_gold
+
+median_summary <- data.frame(
+  Group = c("Gold Medalists", "Non-Gold Medalists", "Difference"),
+  Median = c(median_gold, median_non_gold, difference_in_medians)
+)
+
+mean_summary <- data.frame(
+  Group = c("Gold Medalists", "Non-Gold Medalists", "Difference"),
+  Mean = c(mean_gold, mean_non_gold, difference_in_means)
+)
+
+kable(median_summary, col.names = c("Group", "Median"))
+kable(mean_summary, col.names = c("Group", "Mean"))
+```
+
+The difference of mean and median values between the two groups differ by under a year, specific values of 0.4894 and 0.6328 respectively.
+Culturally, this does not appear to be a significant difference in age, but perhaps in relation to athletic performance at the physical limits of human ability this difference in age is a significant factor.
+Further data on specific performance metrics of sports with measure of age may improve insights into this relation.
+
+\newpage
+
+## Research Question 2
+
+**Statistical Question 2:** Do females from different leading Olympic countries have different distributions of gold medal wins compared to each other?
+
+Established:
+
+-   Both countries and gender are categorical fields. With countries being a selection of many values, and gender being a binary value of either female or male. Due to the analysis involving purely categorical data, with countries being analyzed against multiple categories, the Chi-squared test was chosen.
+
+### Modeling
+
+First, the list of leading countries must be created so that we have a set of categories to compare against.
+To do this, the event tally for all the Olympic events by country will be measured, the 10 countries with the highest medal counts, will be included in this set.
+Leading countries generated and their medal counts based on all Olympic event data:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+
+# Count total medals for each country.
+total_medals_by_country <- olympics_event_with_year_season_age_country %>%
+  filter(medal == "Gold") %>%
+  group_by(country_noc) %>%
+  summarize(total_medals = sum(!is.na(medal))) %>%
+  arrange(desc(total_medals))
+
+kable(head(total_medals_by_country, n = 10))
+```
+
+Now, we do the same process as the last research question and compute the medal field as bool between if it is a gold medal or not.
+Then compute the test result:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Take the list of the top 10 most medal countries
+leading_countries <- head(total_medals_by_country$country_noc, n = 10)
+
+# Merge athlete data to events to append sex of athlete per event result
+merged_bio_events <- olympics_event_with_year_season_age_country %>%
+  left_join(olympics_athlete_bio_data %>% select(athlete_id, athlete_country = country_noc, sex), by = "athlete_id")
+
+# Filter the event data to only include female events and calculate if a gold medal was won or not
+female_athlete_events_gold_bool <- merged_bio_events %>%
+  filter(sex == "Female") %>%
+  mutate(gold_medal = ifelse(medal != "Gold" | is.na(medal), "No", "Yes"))
+
+# Filter the events to only include the leading country events
+female_athlete_events_leading <- female_athlete_events_gold_bool %>%
+  filter(athlete_country %in% leading_countries)
+
+# Contingency table creation
+contingency_table <- table(female_athlete_events_leading$athlete_country, female_athlete_events_leading$gold_medal)
+
+# Test result calculation
+chi_square_result <- chisq.test(contingency_table)
+chi_square_result
+```
+
+Results:
+
+-   The p-value is a very small number 2.2e-16 indicates a low false positive change of the null hypothesis being true, this is strong evidence for rejection of the null hypothesis. Meaning that there's certainty that the distributions between the leading countries are different.
+
+For further analysis, we look at the expected counts:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+chi_square_result$expected
+```
+
+When looking at the expected counts for for Chi-squared test, two countries in particular stand out.
+One being the United States(USA), and the other being the Soviet Union(URS).
+To further easily understand the results, the win proportion will be calculated:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+percentage_gold_medals <- apply(contingency_table, 1, function(x) (x["Yes"] / sum(x)) * 100)
+percentage_gold_medals <- c(percentage_gold_medals, "AVG Win Rate" = mean(percentage_gold_medals))
+
+print(percentage_gold_medals)
+```
+
+From this array of win percentages, we can understandably quantify the test results easier.
+With the United States(USA) winning 15.2% of the time in Olympic events participated in, and The Soviet Union(URS) winning 18.6% of the time in Olympic events participated in historically through 1902-2022 deviate from the rest of the countries in win rate.
+With countries such as France(FRA), Italy(SWE), and Norway(NOR) being on the lower end of winning.
+
+To give an insight on modern win rate, we repeat this experiment for Olympic events after 1992:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+leading_countries_after_1992 <- olympics_event_with_year_season_age_country %>%
+  filter(year > 1992) %>%
+  filter(medal == "Gold") %>%
+  group_by(country_noc) %>%
+  summarize(total_medals = sum(!is.na(medal))) %>%
+  arrange(desc(total_medals)) %>%
+  head(10) %>%
+  pull(country_noc)
+
+female_athlete_events_gold_bool_after_1992 <- female_athlete_events_gold_bool %>%
+  filter(year > 1992)
+
+female_athlete_events_leading_after_1992 <- female_athlete_events_gold_bool_after_1992 %>%
+  filter(athlete_country %in% leading_countries_after_1992)
+
+contingency_table_after_1992 <- table(female_athlete_events_leading_after_1992$athlete_country, female_athlete_events_leading_after_1992$gold_medal)
+
+chi_square_result_after_1992 <- chisq.test(contingency_table_after_1992)
+
+print(chi_square_result_after_1992)
+
+chi_square_result_after_1992$expected
+```
+
+Results:
+
+-   The p-value is a very small number 2.2e-16 indicates a low false positive change of the null hypothesis being true, this is strong evidence for rejection of the null hypothesis. Meaning that there's certainty that the distributions between the leading countries are different.
+-   The list of leading countries is different from the one generated between events from 1896-2022.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+percentage_gold_medals <- apply(contingency_table_after_1992, 1, function(x) (x["Yes"] / sum(x)) * 100)
+percentage_gold_medals <- c(percentage_gold_medals, "AVG Win Rate" = mean(percentage_gold_medals))
+
+percentage_gold_medals
+```
+
+From this array of win percentages for Olympic events between 1992-2022, there are several key differences than the previous result covering 1896-2022.
+For one, the United States(USA) winning 17.04% of the time in Olympic events participated in, is the sole highest winning outlier.
+There's only one outlier towards the lower end, being France(FRA) with a win rate of 3.13%.
+Also, the average winrate accross all of these countries has gone up when compared to the 1896-2022 result, shifting from 6.74% to 8.42%.
+
+\newpage
+
+## Research Question 3
+
+**Statistical Question 3:** Does the distribution of total medals for colder climate countries that participate in the Winter Olympics greater than warmer climate countries?
+
+### Assessing Linear Regression appropriateness
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Filter event totals by counter for winter Olympic participating countries
+olympics_event_totals_winter_with_year_season_age_country <- olympics_event_winter_with_year_season_age_country %>%
+  inner_join(temperature_data_overall_mean_common_winter_countries, by = c("country" = "Country")) %>%
+  group_by(country, mean_temperature_1901_2022) %>%
+  summarize(total_winter_medals = sum(!is.na(medal) & medal != "NA"))
+
+ggplot(olympics_event_totals_winter_with_year_season_age_country, aes(x = mean_temperature_1901_2022, y = total_winter_medals)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(title = "Scatterplot of by Winter Olympic participating countries \nTotal Medals vs Mean Temperature",
+       x = "Mean Temperature (1901-2022)",
+       y = "Total Medals Won")
+
+```
+
+Analysis:
+
+-   The graph does not present linearity. Points are not distributed evenly across the distribution.
+-   The graph present heteroscedasticity with values being more densely distributed towards lower medal counts and lower mean temperatures.
+-   Many outliers present with low medal counts. It seems like a few countries dominate the winter Olympics which is not conducive of a linear model for the research question.
+-   Transformation unlikely to qualify for linear regression model.
+
+From this analysis, decided that a linear regression model would not be appropriate for answering this research question due to failure to meet requirement for linearity, homoscedasticity, and constant variance.
+
+\newpage
+
+### Modeling
+
+Established:
+
+-   Mann-Whitney U Test One-Side chosen due to the following:
+    -   Histograms/Density plot clearly indicated that the data was not normally distributed due to it's multi-modal shape.
+    -   Linearity was show not to hold.
+-   Not all Olympic games data for each country participating in the Winter Olympics is included in analysis. Only the countries that are accounted for in the Temperature Combined table that map to countries contained in the Olympic Country Table are included.
+
+First, is to determine how to categorize a country into either the "Cold" or "Warm" country temperature categories.
+K-means was decidedly chosen to do this, as from the distribution chart, two distinct modals could be clearly visually seen without any extreme outliers.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Seed for clustering algo
+set.seed(123)
+
+# K means algorithm for 2 clusters
+kmeans_result <- kmeans(temperature_data_overall_mean_common_winter_countries$mean_temperature_1901_2022, centers = 2)
+
+# Labeling of clusters
+temperatures_k_clustered <- temperature_data_overall_mean_common_winter_countries %>%
+  mutate(temp_category = factor(kmeans_result$cluster, labels = c("Cold", "Warm")))
+
+# Merge cluster data with medal count data
+olympics_event_totals_winter_with_year_season_age_country_cluster <- olympics_event_totals_winter_with_year_season_age_country %>%
+  left_join(temperatures_k_clustered %>% select(Country, temp_category), by = c("country" = "Country"))
+
+# Scatter plot with clusters colored
+ggplot(olympics_event_totals_winter_with_year_season_age_country_cluster, aes(x = mean_temperature_1901_2022, y = total_winter_medals, color = temp_category)) +
+  geom_point() +
+  labs(title = "Scatterplot of Total Medals vs Mean Annual Temperature",
+       x = "Mean Annual Temperature (1901-2022)",
+       y = "Total Medals Won") +
+  scale_color_manual(values = c("Cold" = "blue", "Warm" = "red"))
+```
+
+From visual analysis, the cluster appear to be appropriate for each category.
+With no outliers closely mixed in with another.
+Most of the countries in this data set are around a low medal count, with a handful of countries making up for most of the total mdeal count.
+It's also fairly obvious without statistical test analysis that the cold countries clearly have a higher distribution of medals won.
+Nonetheless, we proceed with the Mann-Whitney U test to verify.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+mann_whitney_result <- wilcox.test(
+  total_winter_medals ~ temp_category,
+  data = olympics_event_totals_winter_with_year_season_age_country_cluster,
+  alternative = "greater"
+)
+
+print(mann_whitney_result)
+```
+
+Results:
+
+-   The p-value is a very small number 1.776e-09 indicates a low false positive change of the null hypothesis being true, this is strong evidence for rejection of the null hypothesis. Meaning that there's certainty that the distribution of the "Cold" countries total medals is statistically greater than that of the "Warm" countries.
+-   The rejection of the null hypothesis is also supported by the visual magnitude that could be seen in the difference between the temperature categories medal count distributions.
+
+From recognizing that most countries have a low or no medal count at all, brings a concern that not all countries between 1896-2022 still participate in the Winter Olympic games.
+To mitigate for this potential issue, the test is repeated against data for the time period of 2018-2022.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+# Use same clustering, filter out event total for 2018 and beyond
+olympics_event_totals_winter_with_year_season_age_country_2018 <- olympics_event_winter_with_year_season_age_country %>%
+  filter(year > 2017) %>%
+  inner_join(temperature_data_overall_mean_common_winter_countries, by = c("country" = "Country")) %>%
+  group_by(country, mean_temperature_1901_2022) %>%
+  summarize(total_winter_medals = sum(!is.na(medal) & medal != "NA")) %>%
+  left_join(temperatures_k_clustered %>% select(Country, temp_category), by = c("country" = "Country"))
+
+ggplot(olympics_event_totals_winter_with_year_season_age_country_2018, aes(x = mean_temperature_1901_2022, y = total_winter_medals, color = temp_category)) +
+  geom_point() +
+  labs(title = "Scatterplot of Total Medals After 2018 vs Mean Annual Temperature",
+       x = "Mean Annual Temperature (2018-2022)",
+       y = "Total Medals Won") +
+  scale_color_manual(values = c("Cold" = "blue", "Warm" = "red"))
+
+```
+
+When comparing this scatter plot to the one for the data between 1896-2022 that there are less countries represented in "Warm" category than before.
+Noted, the k-clustering groups for countrys is exactly the same as before, no re-computation was done.
+This was done in effort to see if any countries no longer participate that were in the "Warm" category.
+From visual analysis, this appears to be true.
+The overall shape of the scatter plot does not appear to deviate from the 1896-2022 plot - most countries have low medal counts, with a few countries with the majority of medals.
+
+\newpage
+
+Recompute the test statistic for this data:
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+mann_whitney_result <- wilcox.test(
+  total_winter_medals ~ temp_category,
+  data = olympics_event_totals_winter_with_year_season_age_country_2018,
+  alternative = "greater"
+)
+
+print(mann_whitney_result)
+```
+
+Results:
+
+-   The p-value is a very small number 1.776e-09 indicates a low false positive change of the null hypothesis being true, this is strong evidence for rejection of the null hypothesis. Meaning that there's certainty that the distribution of the "Cold" countries total medals is statistically greater than that of the "Warm" countries.
+-   Similar result as before compounding on evidence for the rejection of the null hypothesis.
+
+To add further evidence of "Warm" countries no longer participating in a greater proportion than "Cold" countries throughout the 1896-2022 period, an anti-join was made with the 2018-2022 data to quantify this claim.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+difference_data <- anti_join(olympics_event_totals_winter_with_year_season_age_country_cluster, 
+                             olympics_event_totals_winter_with_year_season_age_country_2018, 
+                             by = c("country", "mean_temperature_1901_2022"))
+
+temp_category_counts <- difference_data %>%
+  group_by(temp_category) %>%
+  summarize(count = n())
+
+kable(temp_category_counts)
+```
+
+From these counts, we see that the "Warm" countries dropped out at a rate 5 times higher than "Cold" countries which supports the alternative hypothesis.
+This also supports evidence for the claim that "Cold" weather countries are more likely to keep participating in the Winter Olympics compared to "Warm" temperature countries.
+
+\newpage
+
+### Results
+
+**Subject Matter Question 1:** Does age have a factor in success of winning a gold medal?
+
+**Statistical Question 1:** Does the distribution of age for gold medalists differ from the distribution of age for non-gold medalists?
+
+-   **Results:** Statistically, age has a factor in success of winning a gold medal based on this dataset and analysis. The Mann–Whitney U test results indicated that the distributions are different between non-gold medalist and gold-medalist groups. With the gold-medalist group distribution being observed to be slightly younger. The observed mean and median differences seem to be practically negligible without further analysis and context. With the mean and median differences in the 4 - 6 month range.
+-   Advice:
+    -   Further analysis on age tied with sport performance should be made to determine if slight age differences have a significant statistical impact on performance.
+    -   Analysis of age distributions over time may provide evidence of age distributions shifting over time.
+        -   Similar analysis could be applied to specific sports instead of all Olympic sports collectively.
+
+**Subject Matter Question 2:** Do females from the different leading Olympic countries win more gold medals compared to each other?
+
+**Statistical Question 2:** Do females from different leading Olympic countries have different distributions of gold medal wins compared to each other?
+
+-   **Results:** Females do win more gold medals for certain countries than others, and less so in others. The Soviet Union and the United States had particularly high proportions of wining gold when analyzing data between 1896-2022. However, if we repeat this analysis after 1992 (After the Soviet Union fell), then the United States has the highest rate of winning gold compared to all other leading countries, and overall win rates went up for all leading countries for females.
+-   Advice:
+    -   The United States has the best odds of winning a gold medal if you are representing for the United States. If you want to win, try to get on team USA.
+    -   Determining a reason for why certain countries have higher odds or lower odds should be explored. For example, another analysis could be done accounting for an index that measures gender equality between nations. **Subject Matter Question 3:** Do countries with colder climates perform better in the Winter Olympics compared to countries with warmer climates?
+
+**Statistical Question 3:** Does the distribution of total medals for colder climate countries that participate in the Winter Olympics greater than warmer climate countries?
+
+-   **Results:** Countries with colder climates do perform better in the Winter Olympics compared to warmer climate countries. However, a small portion of those colder climate countries perform vastly superior to all the other cold climate countries. Some temperature data was missing for analysis for certain countries that participated in the Winter Olympics for this analysis, around 80% of the data was there for event representation.
+-   Advice:
+    -   Fill missing temperature data, and repeat analysis for a more robust result.
+    -   More analysis needed in determining the modality between low performing and high performing "Cold" climate countries. Perhaps analyzing the count of cold weather sporting facilities per country effect on Winter Olympic performance.
+
+\newpage
+
+#### Limitations, Generalization, Future Work
+
+**Limitations:**
+
+-   A number of major Olympic rule changes, unforeseen events, addition of athletic events, has certainly occurred throughout the 1896-2022 timeline are not clearly distinguishable at first glance with the used data sets. Such as the 1906 unrecognized Olympic edition fiasco.
+-   Weight was a metric that I was hoping to use extensively. However, the lack of measuring weight per Olympic event caused me to not use that for any analysis as it would be unreliable. Adding this to the data set would be useful.
+
+**Generalization:**
+
+-   These findings should probably be not applied to all sporting events. It's hard to compare athletic performance demanded for a one-time event that happens every 2 years to something like seasonal football that happens every year and expect athletes to perform multiple times a year.
+-   Research from this paper should be applied to modern Olympic sports with hesitance, since this paper's analysis generalize the entire 1896-2022 period for the most part. Certain trends that are dominate in modern Olympic sports would need to be observed for a shorter more recent time range.
+
+**Future Work:** Some specific example were covered upon on the advice section of results.
+Here will contain generalized recommendations:
+
+-   Exploring the analysis for specific sports may provide a more stark statically result. For example, certain sports such as Basketball rely on height - Olympic performance should rely on that biometric.
+-   Complimenting this data set with secondary data sources could prove for more robust results. Such as altitude of the country in which the event is taking place in may have an effect on performance of certain Olympic sports.
+
+#### R Appendix
+```{r, eval=FALSE}
+# Libraries
+library(dplyr)
+library(readr)
+library(stringi)
+library(stringr)
+library(knitr)
+library(lubridate)
+library(kableExtra)
+library(ggpubr)
+
+#------------ Data Cleanup: Date fixer for Olmpics Dates Table ------------
+
+# Extracts date from the string that is formatted in the Olympic Games "competition_dates" field
+extract_dates <- function(row) {
+  competition_date <- row$competition_date
+  
+  if (!is.na(competition_date)) {
+    # Match pattern within same month
+    date_range <- str_match(competition_date, "(\\d+)\\s*–\\s*(\\d+)\\s*([A-Za-z]+)")
+    
+    if (!is.na(date_range[1])) {
+      start_date <- paste(date_range[2], date_range[4])
+      end_date <- paste(date_range[3], date_range[4])
+    } else {
+      # match pattern where event is not same month
+      date_range <- str_extract_all(competition_date, "\\d+ [A-Za-z]+")[[1]]
+      start_date <- date_range[1]
+      end_date <- ifelse(length(date_range) == 2, date_range[2], start_date)
+    }
+    
+    return(c(start_date, end_date))
+  }
+  
+  return(c(row$start_date, row$end_date))
+}
+
+olympics_games_data_fixed <- olympics_games_data %>%
+  rowwise() %>%
+  mutate(start_date = extract_dates(pick(everything()))[1], 
+         end_date = extract_dates(pick(everything()))[2]) %>%
+  ungroup()
+
+#------------ Data Cleanup: Olympic Athlete Bio ------------
+
+rows_before <- nrow(olympics_athlete_bio_data)
+
+#Fix born fields with only year
+olympics_athlete_bio_data <- olympics_athlete_bio_data %>%
+  mutate(born = ifelse(grepl("^\\d{4}$", born),
+                       paste0("01 January ", born),
+                       born),
+         born = as.Date(born, format = "%d %B %Y"))
+
+# Remove biometric values is null
+olympics_athlete_bio_data_removed_null_born_weight_height <- olympics_athlete_bio_data %>%
+  filter(!is.na(height) & !is.na(weight) & !is.na(born))
+
+# Limit weight to 1-3 numeric format to make sure invalid formats are not retained
+olympics_athlete_bio_data_removed_null_born_weight_height <- olympics_athlete_bio_data_removed_null_born_weight_height %>%
+  filter(grepl("^\\d{1,3}$", weight)) %>%
+  mutate(weight = as.numeric(weight)) 
+
+#------------ Feature Engineering: Calculating athlete age  ------------
+
+# Merge events with athlete data
+merged_bio_events <- olympics_athlete_event_data %>%
+  left_join(olympics_athlete_bio_data_removed_null_born_weight_height %>% select(athlete_id, born), by = "athlete_id")
+
+# Merge previously merged data with Olympic Games table data
+merged_event_data <- merged_bio_events %>%
+  left_join(olympics_games_data %>% select(edition_id, year, start_date), by = "edition_id")
+
+# Create the full formatted date by taking year and start_date fields and combining them
+merged_event_data <- merged_event_data %>%
+  mutate(event_date = as.Date(paste0(start_date," ", year), format = "%d %B %Y"))
+
+# Calculate athlete age based on listed born date and event start date
+olympics_event_with_year_season_age <- merged_event_data %>%
+  mutate(age_at_event = as.numeric(interval(born, event_date) / years(1)))
+
+#------------ Feature Engineering: Determining season of athletic events ------------
+
+# Create field for season to differentiate between Summer and Winter
+olympics_games_data <- olympics_games_data %>%
+  mutate(season = ifelse(grepl("Summer", edition), "Summer", "Winter"))
+
+# Append this new field to events to determine season per event
+olympics_event_with_year_season_age <- olympics_event_with_year_season_age %>%
+  left_join(olympics_games_data %>% select(season, edition_id), by = "edition_id")
+
+#------------ Feature Engineering: Mean Temperature Overal 1901-2022 per Country ------------
+
+# Calculate annual mean between 1901-2022 and assign it to a new field
+temperature_data_overall_mean <- temperature_data %>%
+  group_by(Country) %>%
+  summarize(mean_temperature_1901_2022 = mean(Annual.Mean, na.rm = TRUE))
+
+
+
+
+
+
+
+#------------ Data Munging: Intersection of Olympic Country data and Combined Temperature Country data ------------
+
+# Get unique countries in Olympics country data
+olympics_country_data_unique <- olympics_country_data %>%
+  distinct(noc, .keep_all = TRUE)
+
+# Combine event data with country data, to append the country data to the events
+olympics_event_with_year_season_age_country <- olympics_event_with_year_season_age %>%
+  left_join(olympics_country_data_unique, by = c("country_noc" = "noc"))
+
+# Filter out events in the Winter season
+olympics_event_winter_with_year_season_age_country <- olympics_event_with_year_season_age_country %>%
+  filter(season == "Winter")
+  
+# Get the list of countries that participate in the winter Olympics
+olympics_winter_countries <- olympics_event_winter_with_year_season_age_country %>%
+  select(country) %>%
+  distinct()
+
+# Get the list of unique countries from the temperatures combined data
+temperature_countries <- temperature_data_overall_mean %>% select(Country) %>% distinct()
+olympic_countries <- olympics_event_with_year_season_age_country %>% select(country) %>% distinct()
+
+# Find the intersect of unique countries between the Olympic and Temperatures combined data
+common_countries_overall <- intersect(temperature_countries$Country, olympic_countries$country)
+
+# Find the intersect of unique countries between the Olympic and Temperatures combined data for Winter Olympic participants 
+common_winter_countries_overall <- intersect(temperature_countries$Country, olympics_winter_countries$country)
+
+# Create summary statistics for overall Olympic events
+olympic_summary <- olympics_event_with_year_season_age_country %>%
+  summarize(
+    total_olympic_events = n(),
+    total_events_in_common_countries = sum(country %in% common_countries_overall),
+    total_olympic_events_proportion = total_events_in_common_countries/total_olympic_events,
+    olympic_countries_count = nrow(olympic_countries),
+    common_countries_count = length(common_countries_overall)
+  )
+
+# Create summary statistics for Winter Olympic events
+olympic_winter_summary <- olympics_event_winter_with_year_season_age_country %>%
+  summarize(
+    total_winter_olympic_events = n(),
+    total_winter_events_in_common_countries = sum(country %in% common_winter_countries_overall),
+    total_olympic_winter_events_proportion = total_winter_events_in_common_countries/total_winter_olympic_events,
+    olympics_winter_countries_count = nrow(olympics_winter_countries),
+    common_winter_countries_overall = length(common_winter_countries_overall)
+  )
+
+
+#------------ Data Exploration: Age Distribution ------------
+
+# Generate QQ plot for age at event to check normality
+ggqqplot(olympics_event_with_year_season_age$age_at_event) +
+  ggtitle("QQ Plot for Age at Event") +
+  theme_minimal()
+
+# Generate histogram and density plot for age at event
+ggplot(olympics_event_with_year_season_age, aes(x = age_at_event)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot for Age at Event",
+       x = "Age at Event",
+       y = "Density")
+
+# Calculate basic statistics for age at event
+age_stats <- olympics_event_with_year_season_age %>%
+  summarize(
+    min_age = min(age_at_event, na.rm = TRUE),
+    max_age = max(age_at_event, na.rm = TRUE),
+    mean_age = mean(age_at_event, na.rm = TRUE),
+    variance_age = var(age_at_event, na.rm = TRUE)
+  )
+
+#------------ Data Exploration: Medal Distribution ------------
+
+# Remove rows with NA medals and plot the counts of each medal type
+olympics_athlete_event_data_no_null_medals <- olympics_athlete_event_data %>%
+  filter(!is.na(medal))
+
+# Bar plot of medal counts
+ggplot(olympics_athlete_event_data_no_null_medals, aes(x = medal, fill = medal)) +
+  geom_bar() +
+  scale_fill_manual(values = c("Gold" = "gold", "Silver" = "grey", "Bronze" = "brown")) +
+  labs(title = "Counts of Medals",
+       x = "Medal Type",
+       y = "Count")
+
+# Calculate summary of medal counts
+medal_counts <- olympics_athlete_event_data %>%
+  mutate(medal = ifelse(is.na(medal), "No Medal", medal)) %>% 
+  group_by(medal) %>%
+  summarize(count = n())
+
+#------------ Data Exploration: Olympic Event Counts by Year ------------
+
+# Summarize the event counts by year and season
+edition_event_counts <- olympics_event_with_year_season_age %>%
+  group_by(year, season) %>%
+  summarize(event_count = n()) %>%
+  arrange(year)
+
+# Bar plot of event counts by year and season
+ggplot(edition_event_counts, aes(x = as.factor(year), y = event_count, fill = season)) +
+  geom_bar(stat = "identity", color = "black", position = "identity") +
+  scale_fill_manual(values = c("Summer" = "red", "Winter" = "blue")) +
+  labs(title = "Counts of Olympic Events by Year Between Winter/Summer",
+       x = "Year",
+       y = "Number of Events") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+# Summarize the total number of summer and winter events
+olympic_event_summary <- olympics_event_with_year_season_age %>%
+  summarize(
+    total_summer_events = sum(season == "Summer"),
+    total_winter_events = sum(season == "Winter"),
+    total_all_events = n()
+  )
+
+#------------ Data Exploration: Temperature Data Distribution ------------
+
+# Generate histogram and density plot for mean temperature across all Olympic countries
+ggplot(temperature_data_overall_mean_common_countries, aes(x = mean_temperature_1901_2022)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot of Average Annual Temperature 1901-2022 \nAll Olympic Participating Countries",
+       x = "Average Annual Mean Temperature 1896-2022",
+       y = "Density")
+
+# Generate histogram and density plot for mean temperature across winter Olympic countries
+ggplot(temperature_data_overall_mean_common_winter_countries, aes(x = mean_temperature_1901_2022)) +
+  geom_histogram(aes(y = ..density..), binwidth = 1) +
+  geom_density(size = 1) +
+  labs(title = "Histogram Density Plot of Average Annual Temperature 1901-2022 \nWinter Olympic Participating Countries",
+       x = "Average Annual Mean Temperature 1901-2022",
+       y = "Density")
+
+
+
+
+#------------ Mann-Whitney U Test: Age Distribution for Gold vs Non-Gold Medalists ------------
+
+# Remove null ages, as we need this value for analysis
+olympics_event_with_year_season_age_dropped_nulls <- olympics_event_with_year_season_age %>%
+  filter(!is.na(age_at_event))
+
+# Assign values to is_gold based on the medal field. Yes if Gold in the medal field, no otherwise
+olympic_event_results_with_gold_bool <- olympics_event_with_year_season_age_dropped_nulls %>%
+  mutate(is_gold = ifelse(is.na(medal) | medal == "Gold", "Yes", "No"))
+
+# Split the gold medal events into a group
+gold_medalists <- olympic_event_results_with_gold_bool %>%
+  filter(is_gold == "Yes") %>%
+  pull(age_at_event)
+
+# Split non-gold medal events into another group
+non_gold_medalists <- olympic_event_results_with_gold_bool %>%
+  filter(is_gold == "No") %>%
+  pull(age_at_event)
+
+# Perform two-sided Mann-Whitney U test
+wilcox_test_result <- wilcox.test(gold_medalists, non_gold_medalists, alternative = "two.sided")
+
+# Display the test result
+print(wilcox_test_result)
+
+# Calculate median stats
+median_gold <- median(gold_medalists, na.rm = TRUE)
+median_non_gold <- median(non_gold_medalists, na.rm = TRUE)
+difference_in_medians <- median_gold - median_non_gold
+
+# Calculate mean stats
+mean_gold <- mean(gold_medalists, na.rm = TRUE)
+mean_non_gold <- mean(non_gold_medalists, na.rm = TRUE)
+difference_in_means <- mean_gold - mean_non_gold
+
+median_summary <- data.frame(
+  Group = c("Gold Medalists", "Non-Gold Medalists", "Difference"),
+  Median = c(median_gold, median_non_gold, difference_in_medians)
+)
+
+mean_summary <- data.frame(
+  Group = c("Gold Medalists", "Non-Gold Medalists", "Difference"),
+  Mean = c(mean_gold, mean_non_gold, difference_in_means)
+)
+
+# Display the density plot between the two groups for age
+ggplot(olympic_event_results_with_gold_bool, aes(x = age_at_event, fill = is_gold)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Density Plot of Age Distribution: Gold vs Non-Gold Medalists", x = "Age", y = "Density") +
+  theme_minimal() +
+  scale_fill_manual(values = c("Yes" = "gold", "No" = "black"))
+
+#------------ Chi-Squared Test for Gender and Medal Proportions ------------
+
+# Define leading countries based on total medal counts
+leading_countries <- head(total_medals_by_country$country_noc, n = 10)
+
+# Merge athlete data to events to append sex of athlete per event result
+merged_bio_events <- olympics_event_with_year_season_age_country %>%
+  left_join(olympics_athlete_bio_data %>% select(athlete_id, athlete_country = country_noc, sex), by = "athlete_id")
+
+# Filter the event data to only include female events and calculate if a gold medal was won or not
+female_athlete_events_gold_bool <- merged_bio_events %>%
+  filter(sex == "Female") %>%
+  mutate(gold_medal = ifelse(medal != "Gold" | is.na(medal), "No", "Yes"))
+
+# Filter the events to only include the leading country events
+female_athlete_events_leading <- female_athlete_events_gold_bool %>%
+  filter(athlete_country %in% leading_countries)
+
+# Contingency table creation
+contingency_table <- table(female_athlete_events_leading$athlete_country, female_athlete_events_leading$gold_medal)
+
+# Test result calculation
+chi_square_result <- chisq.test(contingency_table)
+chi_square_result
+
+# Calculate the proportion of gold medals won by country
+percentage_gold_medals <- apply(contingency_table, 1, function(x) (x["Yes"] / sum(x)) * 100)
+percentage_gold_medals <- c(percentage_gold_medals, "AVG Win Rate" = mean(percentage_gold_medals))
+
+#------------ Assessing Linear Regression appropriateness: Mann-Whitney U Test for Cold vs Warm Countries ------------
+
+# Filter event totals by counter for winter Olympic participating countries
+olympics_event_totals_winter_with_year_season_age_country <- olympics_event_winter_with_year_season_age_country %>%
+  inner_join(temperature_data_overall_mean_common_winter_countries, by = c("country" = "Country")) %>%
+  group_by(country, mean_temperature_1901_2022) %>%
+  summarize(total_winter_medals = sum(!is.na(medal) & medal != "NA"))
+
+ggplot(olympics_event_totals_winter_with_year_season_age_country, aes(x = mean_temperature_1901_2022, y = total_winter_medals)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(title = "Scatterplot of by Winter Olympic participating countries \nTotal Medals vs Mean Temperature",
+       x = "Mean Temperature (1901-2022)",
+       y = "Total Medals Won")
+
+
+#------------ Mann-Whitney U Test for Cold vs Warm Countries ------------
+
+# Perform k-means clustering with 2 clusters (cold and warm)
+kmeans_result <- kmeans(temperature_data_overall_mean_common_winter_countries$mean_temperature_1901_2022, centers = 2)
+
+# Assign clusters to categories
+temperatures_k_clustered <- temperature_data_overall_mean_common_winter_countries %>%
+  mutate(temp_category = factor(kmeans_result$cluster, labels = c("Cold", "Warm")))
+
+# Merge the temperature categories with the Olympic event data
+olympics_event_totals_winter_with_year_season_age_country_cluster <- olympics_event_totals_winter_with_year_season_age_country %>%
+  left_join(temperatures_k_clustered %>% select(Country, temp_category), by = c("country" = "Country"))
+
+# Perform Mann-Whitney U test
+mann_whitney_result <- wilcox.test(
+  total_winter_medals ~ temp_category,
+  data = olympics_event_totals_winter_with_year_season_age_country_cluster,
+  alternative = "greater"
+)
+mann_whitney_result
+
+# Filter event totals for 2018 and beyond
+olympics_event_totals_winter_with_year_season_age_country_2018 <- olympics_event_winter_with_year_season_age_country %>%
+  filter(year > 2017) %>%
+  inner_join(temperature_data_overall_mean_common_winter_countries, by = c("country" = "Country")) %>%
+  group_by(country, mean_temperature_1901_2022) %>%
+  summarize(total_winter_medals = sum(!is.na(medal) & medal != "NA")) %>%
+  left_join(temperatures_k_clustered %>% select(Country, temp_category), by = c("country" = "Country"))
+
+# Perform Mann-Whitney U test for 2018 and beyond
+mann_whitney_result_2018 <- wilcox.test(
+  total_winter_medals ~ temp_category,
+  data = olympics_event_totals_winter_with_year_season_age_country_2018,
+  alternative = "greater"
+)
+mann_whitney_result_2018
+
+# Calculate the difference between datasets for dropout countries
+difference_data <- anti_join(olympics_event_totals_winter_with_year_season_age_country_cluster, 
+                             olympics_event_totals_winter_with_year_season_age_country_2018, 
+                             by = c("country", "mean_temperature_1901_2022"))
+
+temp_category_counts <- difference_data %>%
+  group_by(temp_category) %>%
+  summarize(count = n())
+
